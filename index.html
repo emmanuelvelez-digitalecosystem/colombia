@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujo de compra - prototipo de escenarios</title>
+<style>
+  :root{--blue:#0a9bff;--green:#78c13a;--ink:#37475c;--bg:#f4f7fa;--line:#d9e0e8;--orange:#ffa530;--mut:#6b7a8c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Nunito Sans",Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+  aside{background:#fff;border-right:1px solid var(--line);padding:20px;position:sticky;top:0;height:100vh;overflow:auto}
+  aside h2{font-size:15px;margin:0 0 4px}
+  aside p.s{font-size:12px;color:var(--mut);margin:0 0 14px}
+  .sc{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
+  .sc b{display:block;font-size:13px}.sc span{font-size:11.5px;color:var(--mut)}
+  .sc.on{border-color:var(--blue);background:#eaf6ff}
+  .rules{font-size:12px;line-height:1.5;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px}
+  .rules code{display:block;margin-top:4px;font-size:11.5px}
+  main{padding:0}
+  header.top{background:#fff;border-bottom:1px solid var(--line);padding:14px 40px;display:flex;align-items:center;gap:12px}
+  .logo{font-weight:800;color:var(--blue);font-size:20px;letter-spacing:.5px}
+  .steps{display:flex;align-items:center;gap:0;padding:18px 40px;background:#fff;border-bottom:1px solid var(--line)}
+  .st{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700;color:#98a4b3;min-width:120px}
+  .dot{width:24px;height:24px;border-radius:50%;border:1px solid #c9d2dc;background:#fff;display:grid;place-items:center;font-size:12px;margin-bottom:4px}
+  .st.done .dot{background:var(--green);border-color:var(--green);color:#fff}.st.done,.st.cur{color:var(--ink)}
+  .st.cur .dot{background:var(--green);border-color:var(--green);color:#fff}
+  .bar{flex:1;height:2px;background:#d3dae2}.bar.done{background:var(--green)}
+  .view{display:none;padding:36px 40px}.view.on{display:block}
+  /* price card */
+  .cards{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+  .pc{background:#fff;border-radius:10px;width:330px;padding:34px 30px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .pc h3{margin:0 0 40px;font-size:22px}
+  .pc .big{font-size:44px;font-weight:800}.pc .big small{font-size:18px;font-weight:700}
+  .pc .yr{font-weight:800;margin:18px 0 50px}
+  .btn{display:block;width:100%;border:0;border-radius:6px;padding:13px;font:700 16px inherit;font-family:inherit;color:#fff;background:var(--green);cursor:pointer}
+  .btn.blue{background:var(--blue);width:auto;padding:12px 26px;margin:0 auto}
+  .btn:disabled{opacity:.5}
+  .note{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
+  .tag{display:inline-block;background:#fff3cd;color:#8a6100;border-radius:4px;font-size:11px;padding:2px 6px;margin-left:6px}
+  /* modal */
+  .ov{position:fixed;inset:0;background:rgba(30,40,55,.45);display:none;justify-content:flex-end;z-index:5}.ov.on{display:flex}
+  .panel{background:#fff;width:520px;max-width:100%;height:100%;display:flex;flex-direction:column}
+  .panel .hd{padding:22px 26px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+  .panel .hd h2{margin:0;font-size:24px}.x{background:none;border:0;color:var(--blue);font-size:26px;cursor:pointer}
+  .panel .bd{padding:22px 26px;overflow:auto;flex:1;background:var(--bg)}
+  .panel .ft{padding:18px 26px;border-top:1px solid var(--line)}
+  select{width:100%;padding:12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  .add{background:#fff;border:1px solid var(--blue);border-radius:6px;margin-top:10px}
+  .add .r{display:flex;align-items:center;gap:12px;padding:18px 16px;position:relative}
+  .add .r b{color:var(--blue)}.add .p{margin-left:auto;text-align:right;font-weight:800}
+  .add .p s{display:block;color:#98a4b3;font-weight:500;font-size:12px}
+  .off{position:absolute;top:-10px;right:14px;background:var(--orange);color:#fff;font-size:12px;font-weight:800;border-radius:12px;padding:3px 10px}
+  .add ul{list-style:none;margin:0;padding:14px 16px;border-top:1px solid var(--line);font-size:14px}
+  .add li:before{content:"✓ ";color:var(--green);font-weight:800}
+  .lines div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+  .lines .tot{font-size:18px;font-weight:800;margin:10px 0 14px}
+  .g{color:#5ea320}
+  /* account */
+  .acct{display:grid;grid-template-columns:minmax(300px,1fr) 380px;gap:34px;max-width:980px;margin:0 auto}
+  .acct h1{text-align:center;margin:0 0 8px;font-size:34px}.acct .sub{text-align:center;color:#5b6a7d;margin-bottom:24px;font-size:14px}
+  .form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form input,.form select{width:100%;padding:11px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:13px}
+  .legal{font-size:11.5px;text-align:center;margin:18px 0;color:#5b6a7d}
+  .sum{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px;align-self:start}
+  .sum h3{margin:0 0 14px;font-size:17px}.sum .k{font-weight:800;font-size:13px;margin-bottom:8px}
+  .sum .row{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:7px;gap:8px}
+  .sum .row.sub2{padding-left:12px}.sum .row a{color:var(--blue);font-weight:700;font-size:12px;margin-left:8px}
+  .sum hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  .coupon{display:flex;gap:10px;margin:8px 0 14px}.coupon input{flex:1;padding:9px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:13px}
+  .coupon button{border:1px solid var(--line);background:#fff;color:var(--blue);font-weight:800;border-radius:4px;padding:0 18px;cursor:pointer}
+  .msg{font-size:12px;margin:-8px 0 10px}.msg.ok{color:#5ea320}.msg.er{color:#c0392b}
+  .sum .total{font-size:16px;font-weight:800}
+  .hl{outline:2px dashed var(--orange);outline-offset:3px;border-radius:4px}
+  .done-box{max-width:520px;margin:30px auto;background:#fff;border-radius:10px;padding:34px;text-align:center}
+  .back{color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;background:none;border:0;margin-bottom:8px}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}aside{position:static;height:auto}.acct{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+  <h2>Prototipo del flujo</h2>
+  <p class="s">Elige un escenario para cargarlo, o recorre el flujo tú mismo. Prototipo ilustrativo, no es el producto real.</p>
+  <button class="sc on" data-s="1"><b>Escenario 1</b><span>Price Card: solo valor total (Base + IVA)</span></button>
+  <button class="sc" data-s="2"><b>Escenario 2</b><span>Orden y textos del resumen de compra</span></button>
+  <button class="sc" data-s="3"><b>Escenario 3</b><span>Producto con descuento y cupón</span></button>
+  <button class="sc" data-s="4"><b>Escenario 4</b><span>Producto único sin descuento</span></button>
+  <button class="sc" data-s="5"><b>Escenario 5</b><span>Producto + adicional con descuento</span></button>
+  <div class="rules"><b>Fórmulas</b>
+    <code>Base = Total con IVA / 1,19</code>
+    <code>Subtotal = Base − descuentos − cupón</code>
+    <code>IVA = Subtotal × 19%</code>
+    <code>Total = Subtotal + IVA</code>
+    <div style="margin-top:8px;color:#6b7a8c">Supuestos: cupón de prueba <b>PROMO10</b> = $10.000 sobre la base (antes de IVA); redondeo al peso por línea.</div>
+  </div>
+  <div class="rules" id="crit"></div>
+</aside>
+
+<main>
+  <header class="top"><span class="logo">LOGO</span><span style="color:#98a4b3;font-size:13px">Crear cuenta</span></header>
+  <div class="steps">
+    <div class="st" id="s1"><div class="dot">1</div>Elige un plan</div><div class="bar" id="b1"></div>
+    <div class="st" id="s2"><div class="dot">2</div>Crea tu cuenta</div><div class="bar" id="b2"></div>
+    <div class="st" id="s3"><div class="dot">3</div>Finaliza tu compra</div>
+  </div>
+
+  <!-- Paso 1 -->
+  <section class="view on" id="v1">
+    <div class="cards">
+      <div class="pc" id="pcard">
+        <h3>Facturación electrónica 24</h3>
+        <div class="big" id="pmes">$ 9.992 <small>/ mes*</small></div>
+        <div class="yr" id="pyr">$ 119.900 / año</div>
+        <button class="btn" id="buy">¡Comprar ahora!</button>
+      </div>
+    </div>
+    <p class="note" id="n1">La tarjeta muestra únicamente el valor total (base + IVA). El desglose no aparece aquí. <span class="tag">Parámetro: pendiente PAY</span></p>
+  </section>
+
+  <!-- Paso 2 -->
+  <section class="view" id="v2">
+    <button class="back" id="back">‹ Regresar</button>
+    <div class="acct">
+      <div>
+        <h1>Crea tu cuenta</h1>
+        <div class="sub">Es rápido y sencillo, ingresa los siguientes datos y explora todas las herramientas y características que tenemos para ti.</div>
+        <div class="form">
+          <select><option>Tipo de documento *</option><option>CC</option><option>NIT</option></select>
+          <input placeholder="Número de documento *">
+          <input placeholder="Nombres y apellidos *"><input placeholder="Celular *">
+          <input placeholder="Email *"><input placeholder="Confirmar email *">
+          <input type="password" placeholder="Contraseña *"><input type="password" placeholder="Confirmar contraseña *">
+        </div>
+        <p class="legal">Al hacer clic, autorizo a que se traten mis datos conforme a la Política de Privacidad.</p>
+        <div style="text-align:center"><button class="btn blue" id="create">Crea tu cuenta</button></div>
+      </div>
+      <div class="sum" id="sum"></div>
+    </div>
+  </section>
+
+  <!-- Paso 3 -->
+  <section class="view" id="v3">
+    <div class="done-box"><h2>Finaliza tu compra</h2><p>Aquí continúa el pago.</p><div class="lines"><div class="tot"><span>Total a pagar / año</span><span id="ftot"></span></div></div></div>
+  </section>
+</main>
+</div>
+
+<!-- Side panel -->
+<div class="ov" id="ov">
+  <div class="panel">
+    <div class="hd"><h2>Personaliza tu plan</h2><button class="x" id="close">×</button></div>
+    <div class="bd">
+      <h3 style="margin:0 0 10px">Facturación Electrónica</h3>
+      <select><option>Facturación electrónica 24</option></select>
+      <h3 style="margin:24px 0 0">Complemétalo con:</h3>
+      <div class="add">
+        <div class="r"><span class="off">-70%</span>
+          <input type="checkbox" id="chk" style="width:20px;height:20px">
+          <b>Factura por WhatsApp con IA</b>
+          <div class="p">$ 19.470 / año<s>$ 64.900 / año</s></div></div>
+        <ul><li>Automatiza recordatorios de cobro con IA</li><li>Envía comprobantes al instante con IA</li></ul>
+      </div>
+    </div>
+    <div class="ft"><div class="lines" id="pl"></div><button class="btn" id="cont">Continuar compra</button>
+      <p class="note" style="margin-top:8px">El side panel usa el precio total del servicio y no desglosa IVA.</p></div>
+  </div>
+</div>
+
+<script>
+const IVA=.19, fmt=n=>(n<0?"-":"")+"$"+Math.abs(Math.round(n)).toLocaleString("es-CO");
+const P={fe:{name:"Facturación electrónica 24",total:119900},wa:{name:"Factura por WhatsApp con IA",total:64900,disc:.70}};
+const st={step:1,addon:false,prodDisc:0,coupon:null,sc:1};
+const COUPONS={PROMO10:10000};
+const $=id=>document.getElementById(id);
+
+function calc(){
+  const lines=[];let sub=0;
+  const fb=Math.round(P.fe.total/(1+IVA));
+  lines.push({n:P.fe.name,v:fb,det:true});sub+=fb;
+  if(st.prodDisc){const d=Math.round(fb*st.prodDisc);lines.push({n:`Descuento (${st.prodDisc*100}%)`,v:-d,child:true});sub-=d;}
+  if(st.addon){const wb=Math.round(P.wa.total/(1+IVA));lines.push({n:P.wa.name,v:wb});sub+=wb;
+    const d=Math.round(P.wa.total/(1+IVA)*P.wa.disc);lines.push({n:`Descuento (${P.wa.disc*100}%)`,v:-d,child:true});sub-=d;}
+  if(st.coupon){lines.push({n:`Cupón ${st.coupon}`,v:-COUPONS[st.coupon],child:true});sub-=COUPONS[st.coupon];}
+  const iva=Math.round(sub*IVA);return{lines,sub,iva,total:sub+iva};
+}
+
+function renderSummary(){
+  const c=calc();let h=`<h3>Resumen de compra</h3><div class="k">Producto</div>`;
+  c.lines.filter(l=>!(l.child&&l.n.startsWith("Cupón"))).forEach(l=>{
+    h+=`<div class="row ${l.child?'sub2':''}"><span>${l.child?'↳ ':''}${l.n}${l.det?'<a href="#">Ver detalle</a>':''}</span><span class="${l.v<0?'g':''}">${fmt(l.v)}</span></div>`;});
+  h+=`<hr><div class="k">¿Tienes un cupón de descuento?</div>
+  <div class="coupon"><input id="cin" placeholder="Ingresa tu cupón aquí" value="${st.coupon||''}"><button id="val">Validar</button></div><div class="msg" id="msg"></div>`;
+  const cp=c.lines.find(l=>l.n.startsWith("Cupón"));
+  if(cp)h+=`<div class="row sub2"><span>↳ ${cp.n}</span><span class="g">${fmt(cp.v)}</span></div>`;
+  h+=`<hr><div class="row"><span>Subtotal</span><span>${fmt(c.sub)}</span></div>
+  <div class="row"><span>IVA (19%)</span><span>${fmt(c.iva)}</span></div><hr>
+  <div class="row total"><span>Total a pagar / año:</span><span>${fmt(c.total)}</span></div>`;
+  $("sum").innerHTML=h;
+  $("val").onclick=()=>{const v=$("cin").value.trim().toUpperCase();
+    if(COUPONS[v]){st.coupon=v;renderSummary();$("msg").className="msg ok";$("msg").textContent="Cupón aplicado";}
+    else{st.coupon=null;renderSummary();$("msg").className="msg er";$("msg").textContent=v?"Cupón no válido (prueba PROMO10)":"";}};
+  $("ftot").textContent=fmt(c.total);
+}
+
+function renderPanel(){
+  const wa=Math.round(P.wa.total*(1-P.wa.disc)), c=calc();
+  let h=`<div><span>${P.fe.name}</span><span>${fmt(P.fe.total)}</span></div>`;
+  if(st.addon){const dsc=P.wa.total-wa;h+=`<div><span>Factura por WhatsApp</span><span>${fmt(P.wa.total)}</span></div><div><span>↳ Descuento (70%)</span><span class="g">- ${fmt(dsc)}</span></div>`;}
+  h+=`<div class="tot"><span>Total a pagar / año:</span><span>${fmt(c.total)}</span></div>`;$("pl").innerHTML=h;
+}
+
+function go(n){st.step=n;[1,2,3].forEach(i=>{$("v"+i).classList.toggle("on",i===n);
+  $("s"+i).className="st"+(i<n?" done":i===n?" cur":"");$("s"+i).firstChild.textContent=i<n?"✓":i;});
+  $("b1").classList.toggle("done",n>1);$("b2").classList.toggle("done",n>2);
+  if(n===2)renderSummary();if(n===3)renderSummary();}
+
+const CRIT={
+ 1:"<b>Esc. 1.</b> Dado que el backend entrega base e IVA, la Price Card muestra solo el total ($119.900 / año). El side panel no cambia: ya usa precios totales.",
+ 2:"<b>Esc. 2.</b> Orden del resumen: Producto, Descuento (si tiene), Cupón, Subtotal, IVA (19%), Total a pagar. Prueba el cupón PROMO10.",
+ 3:"<b>Esc. 3.</b> Producto con descuento (10%) y cupón: Subtotal = base − descuentos; IVA sobre el subtotal; Total = Subtotal + IVA.",
+ 4:"<b>Esc. 4.</b> Sin descuento: Subtotal = precio sin IVA; IVA sobre el subtotal; Total = Subtotal + IVA.",
+ 5:"<b>Esc. 5.</b> Producto + adicional: cada producto con su precio sin IVA y su descuento; el IVA se calcula sobre el subtotal global."
+};
+function setScenario(s){
+  st.sc=s;st.coupon=null;st.addon=false;st.prodDisc=0;
+  document.querySelectorAll(".sc").forEach(b=>b.classList.toggle("on",+b.dataset.s===s));
+  $("crit").innerHTML=CRIT[s];$("chk").checked=false;$("ov").classList.remove("on");
+  if(s===3){st.prodDisc=.10;st.coupon="PROMO10";}
+  if(s===5){st.addon=true;$("chk").checked=true;}
+  renderPanel();
+  if(s===1)go(1);else go(2);
+  document.querySelectorAll(".hl").forEach(e=>e.classList.remove("hl"));
+  if(s===2)$("sum").classList.add("hl");
+  if(s===1)$("pcard").classList.add("hl");
+}
+
+$("buy").onclick=()=>{renderPanel();$("ov").classList.add("on");};
+$("close").onclick=()=>$("ov").classList.remove("on");
+$("chk").onchange=e=>{st.addon=e.target.checked;renderPanel();};
+$("cont").onclick=()=>{$("ov").classList.remove("on");go(2);};
+$("back").onclick=()=>go(1);
+$("create").onclick=()=>go(3);
+document.querySelectorAll(".sc").forEach(b=>b.onclick=()=>setScenario(+b.dataset.s));
+setScenario(1);
+</script>
+</body>
+</html>
